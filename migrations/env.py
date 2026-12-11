@@ -36,12 +36,17 @@ from app.modules.leaves.models import (  # noqa: F401
     LeaveRequest,
     LeaveType,
 )
+from app.modules.notifications.models import (  # noqa: F401
+    Notification,
+    NotificationPreference,
+)
 from app.modules.organizations.models import Holiday, Organization  # noqa: F401
 from app.modules.shifts.models import (  # noqa: F401
     Shift,
     ShiftAssignment,
     ShiftChangeRequest,
 )
+from app.modules.timesheets.models import Timesheet, TimesheetEntry  # noqa: F401
 
 config = context.config
 settings = get_settings()

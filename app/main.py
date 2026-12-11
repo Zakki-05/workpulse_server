@@ -9,6 +9,7 @@ from app.core.exceptions import AppException, app_exception_handler
 from app.core.logging import configure_logging
 from app.middleware.request_id import RequestIDMiddleware
 from app.middleware.security_headers import SecurityHeadersMiddleware
+from app.modules.notifications.ws import ws_router
 
 settings = get_settings()
 configure_logging(debug=settings.DEBUG)
@@ -41,6 +42,7 @@ def create_application() -> FastAPI:
 
     app.add_exception_handler(AppException, app_exception_handler)
     app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(ws_router)
 
     @app.get("/health", tags=["Health"])
     async def root_health() -> dict[str, str]:
