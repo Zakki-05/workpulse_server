@@ -20,7 +20,13 @@ from app.modules.auth.models import (  # noqa: F401
     User,
     VerificationToken,
 )
-from app.modules.organizations.models import Organization  # noqa: F401
+from app.modules.employees.models import (  # noqa: F401
+    Department,
+    Employee,
+    OfficeLocation,
+    Team,
+)
+from app.modules.organizations.models import Holiday, Organization  # noqa: F401
 
 config = context.config
 settings = get_settings()
