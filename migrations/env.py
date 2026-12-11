@@ -31,7 +31,17 @@ from app.modules.employees.models import (  # noqa: F401
     OfficeLocation,
     Team,
 )
+from app.modules.leaves.models import (  # noqa: F401
+    LeaveBalance,
+    LeaveRequest,
+    LeaveType,
+)
 from app.modules.organizations.models import Holiday, Organization  # noqa: F401
+from app.modules.shifts.models import (  # noqa: F401
+    Shift,
+    ShiftAssignment,
+    ShiftChangeRequest,
+)
 
 config = context.config
 settings = get_settings()
