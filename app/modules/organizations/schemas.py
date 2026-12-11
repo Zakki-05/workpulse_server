@@ -79,3 +79,21 @@ class HolidayResponse(BaseModel):
     holiday_date: date
     is_optional: bool
     description: str | None = None
+
+
+class SubscriptionUpdateRequest(BaseModel):
+    plan: str = Field(pattern=r"^(free|starter|professional|enterprise)$")
+
+
+class SubscriptionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    plan: str
+    status: str
+    max_employees: int
+    geofencing_enabled: bool
+    facial_verification_enabled: bool
+    advanced_analytics_enabled: bool
+    current_period_end: datetime | None = None

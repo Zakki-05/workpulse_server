@@ -56,3 +56,18 @@ class WorkHoursReportRow(BaseModel):
     total_break_hours: float
     total_overtime_hours: float
     billable_hours: float
+
+
+class OvertimeAnomalyItem(BaseModel):
+    employee_id: uuid.UUID
+    employee_code: str
+    full_name: str
+    overtime_hours: float
+
+
+class IntelligentAnalyticsResponse(BaseModel):
+    period_days: int
+    workforce_utilization_pct: float
+    absenteeism_rate_pct: float
+    average_overtime_hours: float
+    overtime_anomalies: list[OvertimeAnomalyItem]

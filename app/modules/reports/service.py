@@ -16,6 +16,8 @@ from app.modules.reports.schemas import (
     DailyAttendanceTrendItem,
     DashboardAnalyticsResponse,
     DepartmentAttendanceItem,
+    IntelligentAnalyticsResponse,
+    OvertimeAnomalyItem,
     WorkHoursReportRow,
 )
 
@@ -279,3 +281,61 @@ class ReportsService:
                 f"{base_name}.xlsx",
             )
         return export_pdf_bytes(title, headers, rows), "application/pdf", f"{base_name}.pdf"
+
+    async def get_intelligent_analytics(
+        self, tenant: TenantContext, *, days: int = 30
+    ) -> IntelligentAnalyticsResponse:
+        today = org_local_date(datetime.now(UTC), tenant.organization.timezone)
+        start = today - timedelta(days=days - 1)
+        total_employees = await self.repo.count_active_employees(tenant.organization_id)
+        work_rows = await self.get_work_hours_report(
+            tenant, start_date=start, end_date=today
+        )
+
+        expected_workdays = max(1, int(days * 5 / 7))
+        expected_total_hours = total_employees * expected_workdays * 8.0
+        actual_work_hours = sum(r.total_work_hours for r in work_rows)
+        utilization_pct = (
+            round(min(100.0, (actual_work_hours / expected_total_hours) * 100.0), 2)
+            if expected_total_hours > 0
+            else 0.0
+        )
+
+        total_expected_emp_days = total_employees * expected_workdays
+        actual_emp_days = sum(r.days_worked for r in work_rows)
+        absenteeism_pct = (
+            round(
+                max(
+                    0.0,
+                    ((total_expected_emp_days - actual_emp_days) / total_expected_emp_days) * 100.0,
+                ),
+                2,
+            )
+            if total_expected_emp_days > 0
+            else 0.0
+        )
+
+        avg_ot = (
+            round(sum(r.total_overtime_hours for r in work_rows) / len(work_rows), 2)
+            if work_rows
+            else 0.0
+        )
+        anomaly_threshold = max(10.0, avg_ot * 2.0)
+        anomalies = [
+            OvertimeAnomalyItem(
+                employee_id=r.employee_id,
+                employee_code=r.employee_code,
+                full_name=r.full_name,
+                overtime_hours=r.total_overtime_hours,
+            )
+            for r in work_rows
+            if r.total_overtime_hours > anomaly_threshold
+        ]
+
+        return IntelligentAnalyticsResponse(
+            period_days=days,
+            workforce_utilization_pct=utilization_pct,
+            absenteeism_rate_pct=absenteeism_pct,
+            average_overtime_hours=avg_ot,
+            overtime_anomalies=anomalies,
+        )

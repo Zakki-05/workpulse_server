@@ -15,6 +15,8 @@ from app.modules.organizations.schemas import (
     OrganizationResponse,
     OrganizationSettingsSchema,
     OrganizationUpdateRequest,
+    SubscriptionResponse,
+    SubscriptionUpdateRequest,
 )
 from app.modules.organizations.service import OrganizationService
 
@@ -76,6 +78,23 @@ async def delete_holiday(
     service: OrganizationService = Depends(get_org_service),
 ) -> None:
     await service.delete_holiday(tenant.organization_id, holiday_id)
+
+
+@router.get("/subscription", response_model=SubscriptionResponse)
+async def get_subscription(
+    tenant: TenantContext = Depends(require_permissions("organizations:read")),
+    service: OrganizationService = Depends(get_org_service),
+) -> SubscriptionResponse:
+    return await service.get_subscription(tenant.organization_id)
+
+
+@router.put("/subscription", response_model=SubscriptionResponse)
+async def update_subscription(
+    payload: SubscriptionUpdateRequest,
+    tenant: TenantContext = Depends(require_permissions("settings:manage")),
+    service: OrganizationService = Depends(get_org_service),
+) -> SubscriptionResponse:
+    return await service.update_subscription(tenant.organization_id, payload)
 
 
 @router.get("", response_model=PaginatedResponse[OrganizationResponse])

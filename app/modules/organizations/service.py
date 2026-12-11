@@ -4,7 +4,8 @@ from fastapi import status
 
 from app.core.exceptions import AppException
 from app.core.pagination import PaginatedResponse, PaginationParams
-from app.modules.organizations.models import Holiday, Organization
+from app.modules.organizations.entitlements import get_plan_entitlements
+from app.modules.organizations.models import Holiday, Organization, Subscription
 from app.modules.organizations.repository import OrganizationRepository
 from app.modules.organizations.schemas import (
     HolidayCreateRequest,
@@ -12,6 +13,8 @@ from app.modules.organizations.schemas import (
     OrganizationResponse,
     OrganizationSettingsSchema,
     OrganizationUpdateRequest,
+    SubscriptionResponse,
+    SubscriptionUpdateRequest,
 )
 
 
@@ -102,3 +105,39 @@ class OrganizationService:
         await self.repo.session.commit()
         await self.repo.session.refresh(org)
         return OrganizationResponse.model_validate(org)
+
+    async def get_subscription(self, org_id: uuid.UUID) -> SubscriptionResponse:
+        sub = await self.repo.get_subscription(org_id)
+        if sub is None:
+            ent = get_plan_entitlements("free")
+            sub = Subscription(
+                organization_id=org_id,
+                plan=ent.plan,
+                status="active",
+                max_employees=ent.max_employees,
+                geofencing_enabled=ent.geofencing_enabled,
+                facial_verification_enabled=ent.facial_verification_enabled,
+                advanced_analytics_enabled=ent.advanced_analytics_enabled,
+            )
+            await self.repo.create_subscription(sub)
+            await self.repo.session.commit()
+            await self.repo.session.refresh(sub)
+        return SubscriptionResponse.model_validate(sub)
+
+    async def update_subscription(
+        self, org_id: uuid.UUID, payload: SubscriptionUpdateRequest
+    ) -> SubscriptionResponse:
+        ent = get_plan_entitlements(payload.plan)
+        sub = await self.repo.get_subscription(org_id)
+        if sub is None:
+            sub = Subscription(organization_id=org_id)
+            await self.repo.create_subscription(sub)
+        sub.plan = ent.plan
+        sub.status = "active"
+        sub.max_employees = ent.max_employees
+        sub.geofencing_enabled = ent.geofencing_enabled
+        sub.facial_verification_enabled = ent.facial_verification_enabled
+        sub.advanced_analytics_enabled = ent.advanced_analytics_enabled
+        await self.repo.session.commit()
+        await self.repo.session.refresh(sub)
+        return SubscriptionResponse.model_validate(sub)

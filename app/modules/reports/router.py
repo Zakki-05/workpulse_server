@@ -12,6 +12,7 @@ from app.modules.reports.repository import ReportsRepository
 from app.modules.reports.schemas import (
     AttendanceReportRow,
     DashboardAnalyticsResponse,
+    IntelligentAnalyticsResponse,
     WorkHoursReportRow,
 )
 from app.modules.reports.service import ReportsService
@@ -29,6 +30,15 @@ async def get_dashboard_analytics(
     service: ReportsService = Depends(get_reports_service),
 ) -> DashboardAnalyticsResponse:
     return await service.get_dashboard(tenant)
+
+
+@router.get("/intelligent", response_model=IntelligentAnalyticsResponse)
+async def get_intelligent_analytics(
+    days: int = Query(default=30, ge=7, le=365),
+    tenant: TenantContext = Depends(require_permissions("reports:read")),
+    service: ReportsService = Depends(get_reports_service),
+) -> IntelligentAnalyticsResponse:
+    return await service.get_intelligent_analytics(tenant, days=days)
 
 
 @router.get("/attendance", response_model=list[AttendanceReportRow])

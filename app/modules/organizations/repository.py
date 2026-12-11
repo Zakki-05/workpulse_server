@@ -3,7 +3,7 @@ import uuid
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.organizations.models import Holiday, Organization
+from app.modules.organizations.models import Holiday, Organization, Subscription
 
 
 class OrganizationRepository:
@@ -59,3 +59,12 @@ class OrganizationRepository:
     async def delete_holiday(self, holiday: Holiday) -> None:
         await self.session.delete(holiday)
         await self.session.flush()
+
+    async def get_subscription(self, org_id: uuid.UUID) -> Subscription | None:
+        stmt = select(Subscription).where(Subscription.organization_id == org_id)
+        return (await self.session.execute(stmt)).scalar_one_or_none()
+
+    async def create_subscription(self, sub: Subscription) -> Subscription:
+        self.session.add(sub)
+        await self.session.flush()
+        return sub

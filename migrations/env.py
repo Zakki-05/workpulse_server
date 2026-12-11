@@ -40,7 +40,11 @@ from app.modules.notifications.models import (  # noqa: F401
     Notification,
     NotificationPreference,
 )
-from app.modules.organizations.models import Holiday, Organization  # noqa: F401
+from app.modules.organizations.models import (  # noqa: F401
+    Holiday,
+    Organization,
+    Subscription,
+)
 from app.modules.shifts.models import (  # noqa: F401
     Shift,
     ShiftAssignment,
