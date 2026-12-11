@@ -27,6 +27,7 @@ from app.modules.auth.schemas import (
     UserResponse,
 )
 from app.modules.auth.seed import seed_rbac
+from app.modules.employees.models import Employee
 from app.modules.organizations.models import Organization
 
 
@@ -90,6 +91,17 @@ class AuthService:
                     user_id=user.id,
                     role_id=hr_role.id,
                     is_active=True,
+                )
+            )
+            self.repo.session.add(
+                Employee(
+                    organization_id=org.id,
+                    user_id=user.id,
+                    employee_code="EMP-0001",
+                    full_name=user.full_name,
+                    email=user.email,
+                    designation="Administrator",
+                    employment_status="active",
                 )
             )
 
