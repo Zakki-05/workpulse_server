@@ -10,6 +10,11 @@ from app.core.config import get_settings
 from app.database.base import Base
 
 # Import all models so Alembic autogenerate discovers them
+from app.modules.attendance.models import (  # noqa: F401
+    AttendanceEvent,
+    AttendanceRecord,
+    BreakRecord,
+)
 from app.modules.auth.models import (  # noqa: F401
     AuditLog,
     OrganizationMember,
