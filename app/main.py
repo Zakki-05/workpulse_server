@@ -5,7 +5,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import get_settings
-from app.core.exceptions import AppException, app_exception_handler
+from app.core.exceptions import (
+    AppException,
+    app_exception_handler,
+    unhandled_exception_handler,
+)
 from app.core.logging import configure_logging
 from app.middleware.rate_limit import RateLimitMiddleware
 from app.middleware.request_id import RequestIDMiddleware
@@ -44,6 +48,7 @@ def create_application() -> FastAPI:
     )
 
     app.add_exception_handler(AppException, app_exception_handler)
+    app.add_exception_handler(Exception, unhandled_exception_handler)
     app.include_router(api_router, prefix=settings.API_V1_PREFIX)
     app.include_router(ws_router)
 
