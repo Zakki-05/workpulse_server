@@ -38,8 +38,9 @@ def create_application() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins_list,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Organization-ID", "X-Request-ID"],
+        expose_headers=["X-Request-ID", "Content-Disposition"],
     )
 
     app.add_exception_handler(AppException, app_exception_handler)
