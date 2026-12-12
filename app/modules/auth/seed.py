@@ -27,6 +27,11 @@ ROLE_PERMISSIONS_MAP: dict[str, list[str]] = {
         "reports:export",
         "notifications:read",
         "settings:manage",
+        "payroll:read",
+        "payroll:manage",
+        "expenses:read",
+        "expenses:submit",
+        "expenses:approve",
     ],
     "HR_ADMIN": [
         "organizations:read",
@@ -49,6 +54,11 @@ ROLE_PERMISSIONS_MAP: dict[str, list[str]] = {
         "reports:export",
         "notifications:read",
         "settings:manage",
+        "payroll:read",
+        "payroll:manage",
+        "expenses:read",
+        "expenses:submit",
+        "expenses:approve",
     ],
     "MANAGER": [
         "organizations:read",
@@ -65,6 +75,10 @@ ROLE_PERMISSIONS_MAP: dict[str, list[str]] = {
         "timesheets:approve",
         "reports:read",
         "notifications:read",
+        "payroll:read",
+        "expenses:read",
+        "expenses:submit",
+        "expenses:approve",
     ],
     "EMPLOYEE": [
         "organizations:read",
@@ -76,6 +90,9 @@ ROLE_PERMISSIONS_MAP: dict[str, list[str]] = {
         "timesheets:read_own",
         "timesheets:submit",
         "notifications:read",
+        "payroll:read_own",
+        "expenses:read_own",
+        "expenses:submit",
     ],
 }
 

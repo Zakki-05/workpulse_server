@@ -31,6 +31,7 @@ from app.modules.employees.models import (  # noqa: F401
     OfficeLocation,
     Team,
 )
+from app.modules.expenses.models import ExpenseClaim  # noqa: F401
 from app.modules.leaves.models import (  # noqa: F401
     LeaveBalance,
     LeaveRequest,
@@ -44,6 +45,11 @@ from app.modules.organizations.models import (  # noqa: F401
     Holiday,
     Organization,
     Subscription,
+)
+from app.modules.payroll.models import (  # noqa: F401
+    PayrollRun,
+    Payslip,
+    SalaryStructure,
 )
 from app.modules.shifts.models import (  # noqa: F401
     Shift,
