@@ -1,8 +1,20 @@
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class NotificationSendRequest(BaseModel):
+    title: str = Field(min_length=2, max_length=160)
+    message: str = Field(min_length=2, max_length=2000)
+    category: str = Field(default="announcement", min_length=2, max_length=40)
+    target: Literal["all", "admins", "employee"] = "all"
+    recipient_employee_id: uuid.UUID | None = None
+
+
+class NotificationSendResponse(BaseModel):
+    sent_count: int
 
 
 class NotificationResponse(BaseModel):
