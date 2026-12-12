@@ -150,7 +150,7 @@ async def send_notification(
                 payload={
                     "sender_user_id": str(tenant.user.id),
                     "sender_name": tenant.user.full_name,
-                    "sender_role": tenant.role_name,
+                    "sender_role": tenant.role.name,
                 },
             )
         )
