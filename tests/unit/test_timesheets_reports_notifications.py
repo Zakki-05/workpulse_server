@@ -156,6 +156,16 @@ async def test_timesheet_generation_totals_and_workflow() -> None:
     resubmitted = await service.submit(tenant, ts_res.id)
     assert resubmitted.status == "submitted"
 
+    # Approval must be performed by a different employee (self-approval is blocked)
+    approver_emp = Employee(
+        id=uuid.uuid4(),
+        organization_id=tenant.organization_id,
+        user_id=uuid.uuid4(),
+        employee_code="EMP-0002",
+        full_name="Reviewer",
+        email="reviewer@acme.com",
+    )
+    repo.get_employee_by_user = AsyncMock(return_value=approver_emp)
     approved = await service.approve(tenant, ts_res.id)
     assert approved.status == "approved"
 

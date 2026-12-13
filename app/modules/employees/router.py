@@ -3,6 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import AppException
 from app.core.pagination import PaginatedResponse, PaginationParams
 from app.database.session import get_db
 from app.dependencies.permissions import require_permissions
@@ -187,14 +188,31 @@ async def create_employee(
     return await service.create_employee(tenant.organization_id, payload)
 
 
+_MAX_CSV_IMPORT_BYTES = 5 * 1024 * 1024  # 5 MB
+
+
 @router.post("/employees/import", response_model=BulkImportResultResponse)
 async def import_employees_csv(
     file: UploadFile = File(...),
     tenant: TenantContext = Depends(require_permissions("employees:write")),
     service: EmployeeService = Depends(get_employee_service),
 ) -> BulkImportResultResponse:
-    raw = await file.read()
-    return await service.bulk_import_csv(tenant.organization_id, raw.decode("utf-8"))
+    raw = await file.read(_MAX_CSV_IMPORT_BYTES + 1)
+    if len(raw) > _MAX_CSV_IMPORT_BYTES:
+        raise AppException(
+            code="FILE_TOO_LARGE",
+            message="CSV file must not exceed 5 MB.",
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+        )
+    try:
+        csv_text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise AppException(
+            code="INVALID_FILE_ENCODING",
+            message="CSV file must be valid UTF-8 text.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+        ) from exc
+    return await service.bulk_import_csv(tenant.organization_id, csv_text)
 
 
 @router.get("/employees/{employee_id}", response_model=EmployeeResponse)

@@ -287,6 +287,35 @@ class ShiftService:
         req.reviewed_by_id = tenant.user.id
         req.reviewed_at = datetime.now(UTC)
         req.review_comment = payload.comment
+
+        if approve:
+            existing = await self.repo.find_overlapping_assignment(
+                tenant.organization_id,
+                req.employee_id,
+                req.requested_date,
+                req.requested_date,
+            )
+            if (
+                existing is not None
+                and not existing.is_recurring
+                and existing.effective_from == req.requested_date
+                and existing.effective_to == req.requested_date
+            ):
+                existing.shift_id = req.requested_shift_id
+                existing.assigned_by_id = tenant.user.id
+            else:
+                override = ShiftAssignment(
+                    organization_id=tenant.organization_id,
+                    shift_id=req.requested_shift_id,
+                    employee_id=req.employee_id,
+                    effective_from=req.requested_date,
+                    effective_to=req.requested_date,
+                    is_recurring=False,
+                    status="active",
+                    assigned_by_id=tenant.user.id,
+                )
+                await self.repo.create_assignment(override)
+
         await self.repo.session.commit()
         await self.repo.session.refresh(req)
         return ShiftChangeResponse.model_validate(req)

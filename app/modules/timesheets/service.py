@@ -134,6 +134,17 @@ class TimesheetService:
             page_size=pagination.page_size,
         )
 
+    async def _assert_can_view(self, tenant: TenantContext, ts: Timesheet) -> None:
+        if "timesheets:read" in tenant.permissions or tenant.user.is_super_admin:
+            return
+        emp = await self.repo.get_employee_by_user(tenant.organization_id, tenant.user.id)
+        if emp is None or ts.employee_id != emp.id:
+            raise AppException(
+                code="FORBIDDEN",
+                message="You are not authorized to access this timesheet.",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+
     async def get_timesheet(
         self, tenant: TenantContext, timesheet_id: uuid.UUID
     ) -> TimesheetResponse:
@@ -144,6 +155,7 @@ class TimesheetService:
                 message="Timesheet not found.",
                 status_code=status.HTTP_404_NOT_FOUND,
             )
+        await self._assert_can_view(tenant, ts)
         return TimesheetResponse.model_validate(ts)
 
     async def submit(self, tenant: TenantContext, timesheet_id: uuid.UUID) -> TimesheetResponse:
@@ -154,6 +166,14 @@ class TimesheetService:
                 message="Timesheet not found.",
                 status_code=status.HTTP_404_NOT_FOUND,
             )
+        if "timesheets:approve" not in tenant.permissions and not tenant.user.is_super_admin:
+            emp = await self.repo.get_employee_by_user(tenant.organization_id, tenant.user.id)
+            if emp is None or ts.employee_id != emp.id:
+                raise AppException(
+                    code="FORBIDDEN",
+                    message="You can only submit your own timesheet.",
+                    status_code=status.HTTP_403_FORBIDDEN,
+                )
         if ts.status not in {"draft", "rejected"}:
             raise AppException(
                 code="INVALID_STATUS_TRANSITION",
@@ -174,6 +194,14 @@ class TimesheetService:
                 message="Timesheet not found.",
                 status_code=status.HTTP_404_NOT_FOUND,
             )
+        if not tenant.user.is_super_admin and tenant.role.name != "SUPER_ADMIN":
+            emp = await self.repo.get_employee_by_user(tenant.organization_id, tenant.user.id)
+            if emp is not None and ts.employee_id == emp.id:
+                raise AppException(
+                    code="SELF_APPROVAL_FORBIDDEN",
+                    message="You cannot approve your own timesheet.",
+                    status_code=status.HTTP_403_FORBIDDEN,
+                )
         if ts.status != "submitted":
             raise AppException(
                 code="INVALID_STATUS_TRANSITION",
@@ -242,6 +270,7 @@ class TimesheetService:
                 message="Timesheet not found.",
                 status_code=status.HTTP_404_NOT_FOUND,
             )
+        await self._assert_can_view(tenant, ts)
 
         headers = ["Work Date", "Regular (min)", "Overtime (min)", "Break (min)", "Billable (min)"]
         rows = [

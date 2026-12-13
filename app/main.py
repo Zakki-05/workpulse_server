@@ -29,7 +29,7 @@ def create_application() -> FastAPI:
     app = FastAPI(
         title=settings.APP_NAME,
         version="0.1.0",
-        openapi_url=f"{settings.API_V1_PREFIX}/openapi.json",
+        openapi_url=f"{settings.API_V1_PREFIX}/openapi.json" if settings.APP_ENV != "production" else None,
         docs_url="/api/docs" if settings.APP_ENV != "production" else None,
         redoc_url="/api/redoc" if settings.APP_ENV != "production" else None,
         lifespan=lifespan,

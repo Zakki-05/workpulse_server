@@ -1,7 +1,9 @@
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_INSECURE_DEFAULT_SECRET_KEY = "dev-only-insecure-secret-key-change-me"
 
 
 class Settings(BaseSettings):
@@ -16,7 +18,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "WorkPulse"
     APP_ENV: str = "development"
     DEBUG: bool = False
-    SECRET_KEY: str = Field(default="dev-only-insecure-secret-key-change-me")
+    SECRET_KEY: str = Field(default=_INSECURE_DEFAULT_SECRET_KEY)
     API_V1_PREFIX: str = "/api/v1"
 
     BACKEND_HOST: str = "0.0.0.0"
@@ -34,6 +36,15 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     REFRESH_TOKEN_REMEMBER_DAYS: int = 30
+
+    @model_validator(mode="after")
+    def validate_production_secret(self) -> "Settings":
+        if self.APP_ENV.lower() == "production":
+            if not self.SECRET_KEY or self.SECRET_KEY == _INSECURE_DEFAULT_SECRET_KEY or len(self.SECRET_KEY) < 32:
+                raise ValueError(
+                    "SECRET_KEY must be set to a strong secret (>= 32 characters) when APP_ENV is 'production'."
+                )
+        return self
 
     @property
     def cors_origins_list(self) -> list[str]:

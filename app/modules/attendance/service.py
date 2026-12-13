@@ -466,13 +466,13 @@ class AttendanceService:
             record.clock_in_at = payload.clock_in_at
             record.work_date = org_local_date(payload.clock_in_at, tenant.organization.timezone)
         if payload.clock_out_at is not None:
-            if payload.clock_out_at < record.clock_in_at:
-                raise AppException(
-                    code="INVALID_TIME_RANGE",
-                    message="clock_out_at cannot be earlier than clock_in_at.",
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                )
             record.clock_out_at = payload.clock_out_at
+        if record.clock_out_at is not None and record.clock_out_at < record.clock_in_at:
+            raise AppException(
+                code="INVALID_TIME_RANGE",
+                message="clock_out_at cannot be earlier than clock_in_at.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
         if payload.is_billable is not None:
             record.is_billable = payload.is_billable
 

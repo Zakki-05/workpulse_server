@@ -92,6 +92,7 @@ async def get_subscription(
 async def update_subscription(
     payload: SubscriptionUpdateRequest,
     tenant: TenantContext = Depends(require_permissions("settings:manage")),
+    _admin: User = Depends(require_super_admin),
     service: OrganizationService = Depends(get_org_service),
 ) -> SubscriptionResponse:
     return await service.update_subscription(tenant.organization_id, payload)
