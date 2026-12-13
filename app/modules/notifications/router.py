@@ -21,6 +21,7 @@ from app.modules.notifications.schemas import (
     NotificationSendResponse,
 )
 from app.modules.notifications.service import NotificationService
+from app.modules.notifications.ws import ws_manager
 
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
 
@@ -138,22 +139,42 @@ async def send_notification(
         ).scalars().all()
         recipient_ids.update(rows)
 
+    created_notifications: list[Notification] = []
     for uid in recipient_ids:
-        db.add(
-            Notification(
-                organization_id=tenant.organization_id,
-                user_id=uid,
-                category=payload.category.lower(),
-                title=payload.title.strip(),
-                message=payload.message.strip(),
-                is_read=False,
-                payload={
-                    "sender_user_id": str(tenant.user.id),
-                    "sender_name": tenant.user.full_name,
-                    "sender_role": tenant.role.name,
-                },
-            )
+        notif = Notification(
+            organization_id=tenant.organization_id,
+            user_id=uid,
+            category=payload.category.lower(),
+            title=payload.title.strip(),
+            message=payload.message.strip(),
+            is_read=False,
+            payload={
+                "sender_user_id": str(tenant.user.id),
+                "sender_name": tenant.user.full_name,
+                "sender_role": tenant.role.name,
+            },
         )
+        db.add(notif)
+        created_notifications.append(notif)
 
     await db.commit()
+
+    # Fan out real-time notifications across all backend workers/instances via Redis Pub/Sub.
+    for notif in created_notifications:
+        await ws_manager.send_to_user(
+            notif.user_id,
+            {
+                "type": "notification.created",
+                "data": {
+                    "id": str(notif.id),
+                    "organization_id": str(notif.organization_id),
+                    "category": notif.category,
+                    "title": notif.title,
+                    "message": notif.message,
+                    "is_read": notif.is_read,
+                    "payload": notif.payload,
+                },
+            },
+        )
+
     return NotificationSendResponse(sent_count=len(recipient_ids))

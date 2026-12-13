@@ -27,8 +27,15 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "postgresql+asyncpg://workpulse:workpulse_dev_password@localhost:5432/workpulse"
     DATABASE_URL_SYNC: str = "postgresql+psycopg://workpulse:workpulse_dev_password@localhost:5432/workpulse"
+    DB_POOL_SIZE: int = 3
+    DB_MAX_OVERFLOW: int = 5
+    DB_POOL_TIMEOUT: int = 15
+    DB_POOL_RECYCLE: int = 300
+    DB_DISABLE_PREPARED_STATEMENTS: bool = False
 
     REDIS_URL: str = "redis://localhost:6379/0"
+    REDIS_RATE_LIMIT_FAIL_OPEN: bool = True
+    TRUSTED_PROXY_IPS: str = "127.0.0.1,::1"
     CELERY_BROKER_URL: str = "redis://localhost:6379/1"
     CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
 
@@ -49,6 +56,10 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+    @property
+    def trusted_proxy_ips_set(self) -> frozenset[str]:
+        return frozenset(ip.strip() for ip in self.TRUSTED_PROXY_IPS.split(",") if ip.strip())
 
 
 @lru_cache

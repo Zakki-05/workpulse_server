@@ -52,16 +52,27 @@ def _is_sync_driver(url: str) -> bool:
     return "+pg8000" in url or "+psycopg2" in url
 
 
+def _build_async_connect_args(url: str, disable_prepared: bool) -> dict[str, Any]:
+    if "+asyncpg" in url and (disable_prepared or "-pooler" in url):
+        return {"statement_cache_size": 0}
+    return {}
+
+
 @lru_cache
 def get_engine() -> AsyncEngine:
-    """Lazily create the async SQLAlchemy engine."""
+    """Lazily create the async SQLAlchemy engine with horizontal-scaling-safe pool defaults."""
     settings = get_settings()
     return create_async_engine(
         settings.DATABASE_URL,
         echo=settings.DEBUG,
         pool_pre_ping=True,
-        pool_size=10,
-        max_overflow=20,
+        pool_size=settings.DB_POOL_SIZE,
+        max_overflow=settings.DB_MAX_OVERFLOW,
+        pool_timeout=settings.DB_POOL_TIMEOUT,
+        pool_recycle=settings.DB_POOL_RECYCLE,
+        connect_args=_build_async_connect_args(
+            settings.DATABASE_URL, settings.DB_DISABLE_PREPARED_STATEMENTS
+        ),
     )
 
 
@@ -83,8 +94,10 @@ def _get_sync_session_factory() -> sessionmaker[Session]:
         settings.DATABASE_URL,
         echo=settings.DEBUG,
         pool_pre_ping=True,
-        pool_size=10,
-        max_overflow=20,
+        pool_size=settings.DB_POOL_SIZE,
+        max_overflow=settings.DB_MAX_OVERFLOW,
+        pool_timeout=settings.DB_POOL_TIMEOUT,
+        pool_recycle=settings.DB_POOL_RECYCLE,
     )
     return sessionmaker(bind=sync_engine, expire_on_commit=False, autoflush=False)
 
